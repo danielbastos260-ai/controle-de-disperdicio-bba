@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Registre a quantidade de perdas e acompanhe os totais diários por material e setor.">
+  <title>Controle de Disperdício BBA</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="dados.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo">
+    <div class="largura cabecalho">
+      <div class="identidade">
+        <div class="marca" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div>
+          <h1>Controle de Disperdício BBA</h1>
+          <p>Armazenamento local</p>
+        </div>
+      </div>
+      <nav class="atalhos" aria-label="Seções do painel">
+        <a href="#titulo-formulario">Registrar</a>
+        <a href="#titulo-resumo">Resumo</a>
+        <a href="#titulo-registros">Lançamentos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="largura conteudo" id="conteudo" tabindex="-1">
+    <p id="aviso" class="mensagem erro" role="alert"></p>
+    <div class="grade">
+      <section class="painel cadastro" aria-labelledby="titulo-formulario">
+        <h2 id="titulo-formulario" tabindex="-1">Registrar perda</h2>
+        <form id="lancamento">
+          <div class="linha-campos">
+            <div class="campo">
+              <label for="data">Data da perda</label>
+              <input type="date" id="data" name="data" max="9999-12-31" required>
+            </div>
+            <div class="campo">
+              <label for="quantidade">Quantidade</label>
+              <input id="quantidade" name="quantidade" inputmode="numeric" pattern="[0-9]{1,9}" placeholder="Ex. 5" maxlength="9" required>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="material">Material</label>
+            <select id="material" name="material" required><option value="">Selecione o material</option></select>
+          </div>
+          <div class="campo">
+            <label for="setor">Setor</label>
+            <input id="setor" name="setor" list="setores-sugeridos" placeholder="Ex. Produção" maxlength="50" autocomplete="off" required>
+            <datalist id="setores-sugeridos"></datalist>
+          </div>
+          <div class="campo">
+            <label for="motivo">Motivo da perda</label>
+            <select id="motivo" name="motivo" required><option value="">Selecione o motivo</option></select>
+          </div>
+          <p class="mensagem erro" id="erro-form" role="alert"></p>
+          <div class="acoes-form">
+            <button type="submit" id="salvar" class="primario" disabled>Salvar registro</button>
+            <button type="button" id="cancelar" class="secundario" hidden>Cancelar</button>
+          </div>
+          <p class="mensagem" id="status-form" role="status"></p>
+        </form>
+      </section>
+
+      <section class="resumo" aria-labelledby="titulo-resumo">
+        <div class="cabecalho-secao">
+          <div>
+            <h2 id="titulo-resumo" tabindex="-1">Resumo das perdas</h2>
+            <p class="periodo-atual" id="periodo-atual"></p>
+          </div>
+          <button type="button" id="exportar" class="secundario" aria-label="Exportar CSV dos totais filtrados" disabled>Exportar CSV</button>
+        </div>
+
+        <details class="painel filtros-painel">
+          <summary>Filtrar resultados</summary>
+          <form id="filtros" class="filtros" aria-label="Filtrar o painel">
+            <div class="campo">
+              <label for="inicio">Data inicial</label>
+              <input type="date" id="inicio" name="inicio" max="9999-12-31" required>
+            </div>
+            <div class="campo">
+              <label for="fim">Data final</label>
+              <input type="date" id="fim" name="fim" max="9999-12-31" aria-describedby="erro-filtros" required>
+            </div>
+            <div class="campo">
+              <label for="setor-filtro">Setor</label>
+              <select id="setor-filtro" name="setor"><option value="">Todos os setores</option></select>
+            </div>
+            <div class="campo">
+              <label for="material-filtro">Material</label>
+              <select id="material-filtro" name="material"><option value="">Todos os materiais</option></select>
+            </div>
+            <p class="mensagem erro" id="erro-filtros" role="alert"></p>
+            <button type="submit" class="secundario aplicar-filtros">Aplicar filtros</button>
+          </form>
+        </details>
+        <p class="visualmente-oculto" id="status-filtros" role="status"></p>
+
+        <dl class="indicadores" aria-label="Indicadores do período selecionado">
+          <div class="indicador indicador-principal">
+            <dt>Total de perdas</dt>
+            <dd id="total">0</dd>
+          </div>
+          <div class="indicador">
+            <dt>Lançamentos</dt>
+            <dd id="contagem">0</dd>
+          </div>
+          <div class="indicador">
+            <dt>Dia com mais perdas</dt>
+            <dd><span id="pico" class="sem-pico">Sem perdas</span><span class="data-pico" id="pico-data"></span></dd>
+          </div>
+        </dl>
+
+        <div class="analises">
+          <section class="painel bloco grafico" aria-labelledby="titulo-grafico">
+            <h3 id="titulo-grafico">Perdas por dia</h3>
+            <ol class="barras" id="dias" role="list" aria-label="Quantidade de perdas por data" hidden></ol>
+            <p id="sem-dias" class="vazio">Nenhuma perda no período selecionado.</p>
+          </section>
+          <div class="classificacoes">
+            <section class="painel bloco" aria-labelledby="titulo-materiais">
+              <h3 id="titulo-materiais">Por material</h3>
+              <ul class="ranking" id="materiais" role="list"></ul>
+            </section>
+            <section class="painel bloco" aria-labelledby="titulo-setores">
+              <h3 id="titulo-setores">Por setor</h3>
+              <ul class="ranking" id="setores" role="list"></ul>
+              <p id="sem-setores" class="vazio">Nenhum setor no período selecionado.</p>
+            </section>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="painel bloco historico" aria-labelledby="titulo-registros">
+      <div class="cabecalho-secao">
+        <h2 id="titulo-registros" tabindex="-1">Lançamentos</h2>
+        <div class="acoes-backup">
+          <button type="button" id="salvar-backup" class="secundario" disabled>Salvar backup</button>
+          <button type="button" id="restaurar-backup" class="secundario" disabled>Restaurar backup</button>
+          <input type="file" id="arquivo-backup" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <p id="aviso-dados" class="mensagem" role="status"></p>
+      <div class="tabela-container" id="tabela-container" hidden>
+        <table role="table" aria-labelledby="titulo-registros">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Data</th><th scope="col" role="columnheader">Material</th>
+              <th scope="col" role="columnheader">Setor</th><th scope="col" role="columnheader">Motivo</th>
+              <th scope="col" role="columnheader" class="numero">Perdas</th><th scope="col" role="columnheader">Ações</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup" id="registros"></tbody>
+        </table>
+      </div>
+      <p id="sem-registros" class="vazio">Nenhum lançamento cadastrado.</p>
+    </section>
+  </main>
+</body>
+</html>
